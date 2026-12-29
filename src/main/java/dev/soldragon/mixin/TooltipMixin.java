@@ -1,0 +1,20 @@
+package dev.soldragon.mixin;
+
+import com.cazsius.solcarrot.SOLCarrotConfig;
+import com.cazsius.solcarrot.client.TooltipHandler;
+import com.cazsius.solcarrot.tracking.FoodList;
+import dev.soldragon.DragonFoods;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.*;
+
+@Mixin(value = TooltipHandler.class, remap = false)
+public abstract class TooltipMixin {
+    @Redirect(method = "onItemTooltip", at = @At(value = "INVOKE",
+            target = "Lcom/cazsius/solcarrot/SOLCarrotConfig;isHearty(Lnet/minecraft/world/item/ItemStack;)Z"))
+    private static boolean soldragon$hearty(ItemStack stack, ItemTooltipEvent event) {
+        return SOLCarrotConfig.isHearty(stack) || (event.getEntity() != null
+                && DragonFoods.of(FoodList.get(event.getEntity())).extra(stack.getItem()));
+    }
+}

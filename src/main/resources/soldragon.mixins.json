@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "package": "dev.soldragon.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["FoodListMixin", "ProgressMixin", "FinishMixin", "TrackerMixin"],
+  "client": ["FoodDataMixin", "TooltipMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
