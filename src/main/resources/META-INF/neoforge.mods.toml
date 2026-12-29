@@ -4,7 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="soldragon"
-version="1.0.0"
+version="1.1.0"
 displayName="Spice of Life: Dragon Edition"
 authors="KyuuriDrago"
 logoFile="soldragon.png"

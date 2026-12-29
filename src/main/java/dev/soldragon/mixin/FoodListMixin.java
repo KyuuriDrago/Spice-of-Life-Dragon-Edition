@@ -32,6 +32,13 @@ public abstract class FoodListMixin implements DragonFoods.Access {
         }
     }
 
+    // Carrot Edition still records normal food IDs, but off-diet discoveries
+    // should not trigger the new-food celebration in this form.
+    @Inject(method = "addFood", at = @At("RETURN"), cancellable = true)
+    private void soldragon$feedback(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
+        if (cir.getReturnValueZ() && !soldragon$data.includes(stack.getItem())) cir.setReturnValue(false);
+    }
+
     @Inject(method = "hasEaten(Lnet/minecraft/world/item/ItemStack;)Z", at = @At("HEAD"), cancellable = true)
     private void soldragon$has(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
         if (soldragon$data.extra(stack.getItem())) cir.setReturnValue(soldragon$data.eaten(stack.getItem()));

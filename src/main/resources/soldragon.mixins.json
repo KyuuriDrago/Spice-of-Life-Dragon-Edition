@@ -4,6 +4,6 @@
   "package": "dev.soldragon.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["FoodListMixin", "ProgressMixin", "FinishMixin", "TrackerMixin"],
-  "client": ["FoodDataMixin", "TooltipMixin"],
+  "client": ["FoodDataMixin", "TooltipMixin", "ProgressGraphMixin", "ConfigInfoMixin"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -1,0 +1,9 @@
+# Copy to config/soldragon-server.toml. Adjust the registry IDs and counts for your pack.
+# Each row contains species ID | counting mode | thresholds (one per Carrot Edition milestone).
+# diet = current diet only. shared = all ordinary foods plus the species' extra foods.
+# Unlisted species and humans use Carrot Edition's normal settings.
+overrides = [
+    "dragonsurvival:cave_dragon | diet | 2, 4, 6, 8, 10",
+    "dragonsurvival:forest_dragon | diet | 5, 10, 15, 20, 25",
+    "dragonsurvival:sea_dragon | diet | 3, 6, 9, 12, 15"
+]

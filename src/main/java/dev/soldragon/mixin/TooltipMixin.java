@@ -7,10 +7,17 @@ import dev.soldragon.DragonFoods;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.*;
 
 @Mixin(value = TooltipHandler.class, remap = false)
 public abstract class TooltipMixin {
+    @Inject(method = "onItemTooltip", at = @At("HEAD"), cancellable = true)
+    private static void soldragon$hideOffDiet(ItemTooltipEvent event, CallbackInfo ci) {
+        if (event.getEntity() != null && !DragonFoods.of(FoodList.get(event.getEntity())).includes(event.getItemStack().getItem()))
+            ci.cancel();
+    }
+
     @Redirect(method = "onItemTooltip", at = @At(value = "INVOKE",
             target = "Lcom/cazsius/solcarrot/SOLCarrotConfig;isHearty(Lnet/minecraft/world/item/ItemStack;)Z"))
     private static boolean soldragon$hearty(ItemStack stack, ItemTooltipEvent event) {

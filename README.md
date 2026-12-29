@@ -2,62 +2,67 @@
 
 <img src="src/main/resources/soldragon.png" width="128" height="128" alt="Three dragon heads on a rising chart">
 
-By KyuuriDrago · [MIT License](LICENSE)
+**1.1.0** · KyuuriDrago · [MIT License](LICENSE)
 
-A standalone NeoForge compatibility addon for Dragon Survival and Spice of Life: Carrot Edition. It adds the foods a dragon can eat because of its species to Carrot Edition’s food counter, Food Book and tooltips.
+A standalone NeoForge addon that lets Dragon Survival foods count toward Spice of Life: Carrot Edition hearts. Cave dragons can discover coal, forest dragons can discover mushrooms and sea dragons can discover kelp. Pack authors can set different food milestones for each species.
 
 ## Installation
 
-Install the same Dragon Edition JAR on the client and the dedicated server. For singleplayer, install it once in the client’s mods directory. Keep both original mods and their required dependencies installed. No modpack, scripts, new world or separate configuration are required.
+Install `soldragon-1.21.1-1.1.0.jar` in the client and server `mods` directories. For singleplayer, install it once in the client. Remove the older Dragon Edition JAR first. All players and the server should run the same release. The other mods are distributed separately.
 
-| Component | Tested version |
+| Component | Version |
 | --- | --- |
-| Minecraft Java | 1.21.1 |
-| Java | 21 |
-| NeoForge | 21.1.266 |
-| Dragon Survival | 2.0.74 |
-| Spice of Life: Carrot Edition | 1.16.6 |
-| GeckoLib | 4.9.3 |
+| Minecraft Java | 1.21.1, JDK or runtime 21 |
+| NeoForge | Tested on 21.1.266 |
+| [Dragon Survival](https://www.curseforge.com/minecraft/mc-mods/dragons-survival) | 2.0.74 required |
+| [Spice of Life: Carrot Edition](https://www.curseforge.com/minecraft/mc-mods/spice-of-life-carrot-edition) | 1.16.6 required |
+| GeckoLib for Dragon Survival | Tested on 4.9.3 |
 
-The addon pins the two mod versions because it hooks their internal code. Its mod ID is `soldragon`. Only install the release JAR. Never install a test harness in a playable instance.
+The addon hooks the two mods' internal classes, so their versions are pinned. No modpack, scripts or new world are required.
 
-## How progression works
+## Configure species milestones
 
-- Normal foods continue to use Carrot Edition’s shared player history. They can count once per item ID across all forms.
-- Extra foods come from Dragon Survival’s loaded diet for the current species. They use that diet’s nutrition and respect Carrot Edition’s minimum hunger, whitelist and blacklist. The addon gives no item new edible properties.
-- Example — coal can count once while you are a cave dragon. Reverting to human removes its contribution to your milestones. Return to cave form to recover that credit. This can change maximum health, so check your health after transforming.
-- Dragon-only credit stays separate for each player and species. An item present in more than one species diet can be discovered independently if it is an extra food. Only the active species contributes.
-- Milestones, health modifiers, survival restrictions, death resets and the food reset command remain under Carrot Edition’s control. Clearing the food list also clears all species histories.
-- Dragon Edition does not change dietary penalties. Eligibility for progression does not guarantee safe consumption or survival availability.
+Start a world once to generate **`config/soldragon-server.toml`**. On a dedicated server, edit the server's copy. In singleplayer, edit the instance's copy. A world-specific server config takes precedence if present. NeoForge syncs settings when players connect. Dragon Edition also sends changed rules to connected clients on a server config reload.
 
-## Milestones
+The default `overrides = []` preserves 1.0.0 behavior. Humans always use `solcarrot-server.toml`. To customize a species, replace the empty list with one or more rows. For example, this profile gives three species five milestones each with different requirements.
 
-Version 1.0.0 uses the shared Carrot Edition thresholds. The number of available foods varies by species and installed content. Choose a final threshold within the smallest diet if you want all species to reach it without eating off-diet foods. This addon ships no changes to milestone settings.
+```toml
+overrides = [
+    "dragonsurvival:cave_dragon | diet | 2, 4, 6, 8, 10",
+    "dragonsurvival:forest_dragon | diet | 5, 10, 15, 20, 25",
+    "dragonsurvival:sea_dragon | diet | 3, 6, 9, 12, 15"
+]
+```
 
-## Saves and updates
+[Download the example config](examples/soldragon-server.toml). The example assumes a pack with at least 10 cave, 25 forest and 15 sea foods. In our minimal test install the respective diets contained 13, 23 and 10 qualifying items. Check each form's Food Book and choose thresholds for the foods available in your world.
 
-The `soldragon:foods_v1` compound in the existing player food attachment stores item IDs by species. It travels with Carrot Edition’s normal save and sync data. A data reload rechecks the active diet. Removed diet entries stop contributing, and can count again if restored.
+Each row has three fields separated by `|`.
 
-Existing human progress is retained. Old entries do not identify which species ate them, so eat any previously uncounted dragon foods again after installation. No retroactive credit is inferred.
+1. **Species ID** — Use the full registry ID, including the namespace. Addon species work the same way, for example `myaddon:ice_dragon` if that ID exists.
+2. **Counting mode** — `diet` counts only items in the active species' diet. `shared` includes all normal qualifying foods plus the species' extra foods. Each species can choose either mode.
+3. **Thresholds** — List the cumulative number of distinct foods required at each milestone. Use positive, strictly increasing whole numbers. Match the number of milestones in Carrot Edition. With five milestones worth two hearts each, every route has the same potential +10 hearts. Dragon growth and other health modifiers still apply separately.
 
-Back up your world before changing mods. To roll back, stop the game and server and remove Dragon Edition on both sides. Carrot Edition recalculates its own bonuses on login. Saving without the addon can drop extra history. Restore a matching backup to recover it.
+To change only the sea dragon's targets without restricting normal foods, use `overrides = ["dragonsurvival:sea_dragon | shared | 2, 4, 6, 8, 10"]`.
 
-## Building and verification
+Carrot Edition controls base hearts, hearts per milestone, food filters, mode restrictions and death resets. If you change the number of milestones there, update the species rows to match. Omitted species inherit Carrot Edition. Invalid or duplicate rows fall back to shared progression for that species and produce a warning. A syntactically invalid TOML file can prevent NeoForge from loading the config. Save a backup before editing it.
 
-Use Python 3.11 or newer, JDK 21 on PATH and an installed NeoForge 21.1.266 dedicated server with its libraries. The second argument is a directory containing the two original mod JARs and GeckoLib. No third-party code or game assets are bundled.
+## Progress and upgrades
+
+- Ordinary food history is shared by item ID. In `diet` mode, only the part of that history in the current diet contributes. Eating an off-diet food can still add it to ordinary history. Returning to human form restores the normal view.
+- Extra foods use the active species' nutrition when default nutrition is insufficient. The addon respects Carrot Edition's minimum nutrition and allow/deny lists. It does not change dietary penalties or make new items edible.
+- Extra discoveries are stored per species and player under `soldragon:foods_v1` in Carrot Edition's food attachment. This is the same format as 1.0.0. If upgrading from Carrot Edition alone, previously uncredited foods must be eaten again.
+- The active thresholds drive health, the next goal, completion, chat feedback and the Food Book graph. A form change, diet change or stricter rule can reduce your current maximum health. Discoveries remain stored. Reopen an already open Food Book after changing settings.
+- Clearing the food list also clears all species histories. To undo custom rules while keeping progress, set `overrides = []`. To uninstall, back up the world and stop both sides first. Saving without Dragon Edition can discard extra discoveries.
+
+## Build and test
+
+Use Python 3.11+, JDK 21 on PATH and a local NeoForge 21.1.266 dedicated server with its libraries. The second argument is a directory containing the two required mods and GeckoLib. No third-party JARs are bundled.
 
 ```text
 python build.py "<server directory>" "<mods directory>"
 python verify.py "<server directory>" "<mods directory>"
 ```
 
-The build produces `build/soldragon-1.21.1-1.0.0.jar`. The verification script creates a fresh loopback server under `build/` using an existing EULA-accepted installation. It needs TCP port 25589 free. It copies libraries and creates two synthetic non-operator players. Expect a first run and a restart. Disposable files and logs stay under the generated test directory. Keep them out of source archives.
+The build produces `build/soldragon-1.21.1-1.1.0.jar`. The verification script creates a disposable server under `build/` from an existing EULA-accepted installation. It binds to loopback port 25589. It tests a custom profile, restarts with saved progress, then removes the overrides and checks the defaults. The separate test JAR is only for that disposable environment. Keep the generated test worlds and logs out of distributions.
 
-The integration checks use default milestone settings. They post item-use completion events for each diet entry and exercise actual item-use completion for coal. They also check duplicate entries, player isolation, transformations, health modifiers, normal foods, respawn and reconnect after restart. For a client check, open the Food Book as human, transform into a cave dragon, eat coal, and verify its entry and tooltip before and after reverting.
-
-## Upstream projects
-
-- [Spice of Life: Carrot Edition](https://www.curseforge.com/minecraft/mc-mods/spice-of-life-carrot-edition)
-- [Dragon Survival](https://www.curseforge.com/minecraft/mc-mods/dragons-survival)
-
-This is an independent compatibility addon. No upstream JARs are included.
+See [verification notes](VERIFICATION.md) for additional client and server checks.

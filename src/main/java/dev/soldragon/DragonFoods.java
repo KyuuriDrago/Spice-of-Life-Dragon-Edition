@@ -27,11 +27,31 @@ public final class DragonFoods {
     private final Map<String, Set<String>> history = new HashMap<>();
     private Holder<DragonSpecies> active;
     private boolean changed;
+    private SpeciesRules.Rule rule;
+
+    public SpeciesRules.Rule rule() { return rule; }
+    public boolean dietOnly() { return rule != null && rule.dietOnly(); }
+
+    public boolean includes(Item item) {
+        return !dietOnly() || DietEntryCache.getDiet(active, item) != null;
+    }
+
+    public List<Item> catalog(List<Item> normal, boolean allowedOnly) {
+        if (active == null) return normal;
+        Set<Item> items = new LinkedHashSet<>();
+        if (!dietOnly()) items.addAll(normal);
+        for (var item : DietEntryCache.getDietItems(active)) {
+            if (!allowedOnly || SOLCarrotConfig.isAllowed(item)) items.add(item);
+        }
+        return List.copyOf(items);
+    }
 
     public void bind(Player player, FoodList list) {
         var state = DragonStateProvider.getData(player);
         var next = state.isDragon() ? state.species() : null;
-        if (next != active) {
+        var nextRule = next == null ? null : SpeciesRules.forSpecies(next.getKey().location());
+        if (next != active || nextRule != rule) {
+            rule = nextRule;
             active = next;
             changed = true;
             list.invalidateProgressInfo();

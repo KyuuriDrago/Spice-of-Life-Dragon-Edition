@@ -52,7 +52,7 @@ loaderVersion="[4,)"
 license="MIT"
 [[mods]]
 modId="soldragontest"
-version="1.0.0"
+version="1.1.0"
 displayName="Dragon Edition verification"
 '''})
     (test/'.soldragon-test').touch()
@@ -69,7 +69,18 @@ level-seed=174004
 view-distance=3
 simulation-distance=3
 ''')
+    (test/'config').mkdir(exist_ok=True)
+    rules=test/'config/soldragon-server.toml'
+    rules.write_text('\n'.join(['overrides = [',
+        '  "dragonsurvival:cave_dragon | diet | 2,4,6,8,10",',
+        '  "dragonsurvival:forest_dragon | shared | 1,3,7,11,17",',
+        '  "dragonsurvival:sea_dragon | diet | 1,2,4,6,9"',
+        ']']))
     run(test,launch,'first')
     (test/'restart').touch()
     run(test,launch,'second')
+    (test/'defaults').touch()
+    rules.unlink()
+    run(test,launch,'defaults')
+    assert tomllib.loads(rules.read_text())['overrides']==[]
     print('PASS')
