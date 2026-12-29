@@ -2,7 +2,7 @@
 
 Tested on 29 December 2026 with Java 21, Minecraft 1.21.1, NeoForge 21.1.266, Dragon Survival 2.0.74, GeckoLib 4.9.3 and Carrot Edition 1.16.6.
 
-The MIT release JAR has SHA-256 `86aac6680b104528dca7d2cb221228e2990b9fae8bc31303287f108e153f8250`. Its gameplay classes match the tested build byte for byte. The minimal server test and restart passed again with the MIT build before final whitespace normalization. The original test build had SHA-256 `22d268bb2a8d63b4d96de9b2ad9bca79f468b353039ea2d754580c546c8f440c`.
+The updated JAR has SHA-256 `e44d6dd685daeb11d80bbb9bfac5c1dc1c9240e08ceccf27acb27ffb1d7da786`. Only `soldragon.png` changed in the archive. The previous MIT release JAR had SHA-256 `86aac6680b104528dca7d2cb221228e2990b9fae8bc31303287f108e153f8250`. Its gameplay classes match the tested build byte for byte. The minimal server test and restart passed again with the MIT build before final whitespace normalization. The original test build had SHA-256 `22d268bb2a8d63b4d96de9b2ad9bca79f468b353039ea2d754580c546c8f440c`.
 
 ## Dedicated server
 

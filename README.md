@@ -1,6 +1,6 @@
 # Spice of Life: Dragon Edition
 
-<img src="src/main/resources/soldragon.png" width="128" height="128" alt="Winged carrot heart">
+<img src="src/main/resources/soldragon.png" width="128" height="128" alt="Three dragon heads on a rising chart">
 
 By KyuuriDrago · [MIT License](LICENSE)
 
