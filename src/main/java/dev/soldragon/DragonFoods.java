@@ -89,14 +89,18 @@ public final class DragonFoods {
         return active != null && history.getOrDefault(species(), Set.of()).contains(id(item));
     }
 
-    public int bonusCount() {
-        if (active == null) return 0;
-        int n = 0;
+    public int weight(Item item) {
+        return rule == null || !rule.weighted() ? 1 : rule.weight(id(item));
+    }
+
+    public List<Item> discoveredExtras() {
+        if (active == null) return List.of();
+        List<Item> items = new ArrayList<>();
         for (String id : history.getOrDefault(species(), Set.of())) {
             var key = ResourceLocation.tryParse(id);
-            if (key != null && BuiltInRegistries.ITEM.getOptional(key).filter(this::extra).isPresent()) n++;
+            if (key != null) BuiltInRegistries.ITEM.getOptional(key).filter(this::extra).ifPresent(items::add);
         }
-        return n;
+        return items;
     }
 
     public List<Item> bookEntries() {

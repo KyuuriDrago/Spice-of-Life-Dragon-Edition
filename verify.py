@@ -52,7 +52,7 @@ loaderVersion="[4,)"
 license="MIT"
 [[mods]]
 modId="soldragontest"
-version="1.1.0"
+version="1.2.0"
 displayName="Dragon Edition verification"
 '''})
     (test/'.soldragon-test').touch()
@@ -83,4 +83,32 @@ simulation-distance=3
     rules.unlink()
     run(test,launch,'defaults')
     assert tomllib.loads(rules.read_text())['overrides']==[]
+    assert tomllib.loads(rules.read_text())['weights']==[]
+    (test/'defaults').unlink()
+    (test/'weighted').touch()
+    rules.write_text('''overrides = [
+    "dragonsurvival:cave_dragon | diet | 2,4,7,10 | 1,2,4,8 | 6",
+    "dragonsurvival:forest_dragon | shared | 2,4,6 | 3",
+    "dragonsurvival:sea_dragon | diet | 2,4 | 2,4"
+]
+weights = [
+    "dragonsurvival:cave_dragon | 8 | minecraft:charcoal",
+    "dragonsurvival:forest_dragon | 2 | *",
+    "dragonsurvival:forest_dragon | 4 | minecraft:apple",
+    "dragonsurvival:sea_dragon | 0 | minecraft:cod",
+    "dragonsurvival:sea_dragon | 3 | minecraft:kelp"
+]
+''')
+    run(test,launch,'weighted')
+    (test/'weighted-restart').touch()
+    run(test,launch,'weighted-restart')
+    (test/'thirty').touch()
+    targets=','.join(map(str,range(7,37)))
+    rules.write_text(f'overrides = ["dragonsurvival:cave_dragon | diet | {targets} | 1 | 30"]\n'
+                     'weights = ["dragonsurvival:cave_dragon | 3 | *"]\n')
+    run(test,launch,'thirty')
+    (test/'thirty').unlink()
+    (test/'example').touch()
+    shutil.copyfile(ROOT/'examples/soldragon-server.toml',rules)
+    run(test,launch,'example')
     print('PASS')

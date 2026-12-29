@@ -55,10 +55,12 @@ public class Check {
         return p;
     }
     private static int count(ServerPlayer p) { return FoodList.get(p).getProgressInfo().foodsEaten; }
-    private static void eat(ServerPlayer p, Item i) {
+    private static int eat(ServerPlayer p, Item i) {
         var stack=i.getDefaultInstance();
-        NeoForge.EVENT_BUS.post(new LivingEntityUseItemEvent.Finish(p,stack,0,ItemStack.EMPTY));
+        var event=new LivingEntityUseItemEvent.Finish(p,stack,0,ItemStack.EMPTY);
+        NeoForge.EVENT_BUS.post(event);
         if(stack.isEmpty() || stack.getItem()!=i) System.out.println("CHECK mutated "+i+" -> "+stack);
+        return ((dev.soldragon.OriginalFood)event).soldragon$gain();
     }
     private static void change(ServerPlayer p, Holder<DragonSpecies> form) {
         var h=DragonStateProvider.getData(p);
@@ -84,8 +86,19 @@ public class Check {
         var warnings=new ArrayList<String>();
         var rules=SpeciesRules.parse(List.of("addon:moon | diet | 2, 4, 6, 8, 10",
                 "broken", "x:y | diet | 0", "x:z | shared | 3, 3", "x:a | diet | 2,1",
-                "x:b | any | 1", "x:c | diet | 1", "x:c | diet | 2", "x:d | shared | 1,a"),warnings::add);
+                "x:b | any | 1", "x:c | diet | 1", "x:c | diet | 2", "x:d | shared | 1,a"),List.of(),warnings::add);
         require(warnings.size()==7 && rules.size()==1 && rules.values().iterator().next().thresholds().equals(expected("cave_dragon")),"rule validation");
+        warnings.clear();
+        var extended=SpeciesRules.parse(List.of("addon:moon | diet | 1,3,7,9 | 1,2,4,8 | 6",
+                "x:a|diet|1,2|1,2,3","x:b|diet|1|0","x:c|diet|1|1|0","x:d|diet|1|1","x:e|diet|2|2",
+                "x:f|diet|1|1","x:g|diet|1|1","x:h|diet|1|1","x:i|diet|1,2|1000"),
+                List.of("addon:moon | 2 | *","addon:moon | 0 | minecraft:coal","x:d|1|minecraft:apple,minecraft:apple",
+                        "x:e|-1|*","x:f|1|bad","x:g|5|","x:h|4|a:b","x:h|3|a:b","x:q|1|*"),warnings::add);
+        require(warnings.size()==10 && extended.size()==1,"weight validation "+warnings);
+        var rule=extended.values().iterator().next();
+        require(rule.weight("minecraft:coal")==0 && rule.weight("minecraft:apple")==2 &&
+                rule.thresholds().equals(List.of(1,3,7)) && rule.bonuses().equals(List.of(1,3,6)) &&
+                rule.reward(2)==3 && rule.maximum()==6,"clamp");
     }
 
     private static void steps(ServerPlayer p, int n, List<Integer> thresholds) {
@@ -101,6 +114,58 @@ public class Check {
         require((modifier==null?0:modifier.amount())==4*expected,"incorrect health modifier at "+n);
     }
 
+    private static void score(ServerPlayer p,int foods,int points,int milestones,int next,int hearts) {
+        var info=FoodList.get(p).getProgressInfo();
+        var actual=dev.soldragon.Score.of(info);
+        require(actual!=null && info.foodsEaten==foods && actual.points()==points && info.milestonesAchieved()==milestones
+                && info.nextMilestone()==next && info.hasReachedMax()==(next==-1) && actual.hearts()==hearts,
+                "unexpected score "+actual+" foods="+info.foodsEaten+" expected "+foods+" "+points+" "+hearts);
+        if(next!=-1) require(info.foodsUntilNextMilestone()==next-points,"remaining");
+        var modifier=p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH)
+                .getModifier(com.cazsius.solcarrot.SOLCarrot.resourceLocation("health_gained"));
+        require((modifier==null?0:modifier.amount())==2*hearts,"wrong HP bonus "+modifier+" expected "+hearts);
+    }
+
+    private static void extended(MinecraftServer s, ServerPlayer a, ServerPlayer b, Holder<DragonSpecies> cave) {
+        var forms=s.registryAccess().registryOrThrow(DragonSpecies.REGISTRY).holders().toList();
+        var forest=forms.stream().filter(f->f.key().location().getPath().equals("forest_dragon")).findFirst().orElseThrow();
+        var sea=forms.stream().filter(f->f.key().location().getPath().equals("sea_dragon")).findFirst().orElseThrow();
+        change(a,cave);
+        if(Files.exists(Path.of("weighted-restart"))) {
+            score(a,2,9,3,-1,6);
+            require(count(b)==1,"restart isolation");
+            System.out.println("CHECK weighted restart passed");
+            return;
+        }
+        // The last 1.1-style run saved coal and an ordinary apple.
+        score(a,1,1,0,2,0);
+        require(eat(a,Items.CHARCOAL)==6,"multi-step feedback");
+        score(a,2,9,3,-1,6);
+        require(eat(a,Items.CHARCOAL)==0,"duplicate feedback");
+        score(a,2,9,3,-1,6);
+        change(a,forest);
+        score(a,1,4,2,6,6);
+        require(eat(a,Items.BEEF)==3,"fixed reward");
+        score(a,2,6,3,-1,9);
+        change(a,sea);
+        score(a,0,0,0,2,0);
+        eat(a,Items.COD);
+        score(a,1,0,0,2,0);
+        eat(a,Items.KELP);
+        score(a,2,3,1,4,2);
+        eat(a,Items.SALMON);
+        score(a,3,4,2,-1,6);
+        change(a,null);
+        steps(a,4,List.of(5,10,15,20,25));
+        change(a,cave);
+        score(a,2,9,3,-1,6);
+        steps(b,1,List.of(5,10,15,20,25));
+        var clone=s.getPlayerList().respawn(a,false,net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+        change(clone,cave);
+        score(clone,2,9,3,-1,6);
+        System.out.println("CHECK weights, variable rewards, cap, duplicate, human, clone, isolation passed");
+    }
+
     private static void test(MinecraftServer s) {
         if (!DEFAULTS) rulesTest();
         var a=join(s,"SoLTesterA");
@@ -108,6 +173,45 @@ public class Check {
         var forms=s.registryAccess().registryOrThrow(DragonSpecies.REGISTRY).holders().toList();
         require(forms.size()>=3,"species registry");
         var cave=forms.stream().filter(f->f.key().location().getPath().equals("cave_dragon")).findFirst().orElseThrow();
+        if(Files.exists(Path.of("thirty"))) {
+            FoodList.get(a).clearFood();
+            change(a,cave);
+            int n=0;
+            for(var item:DietEntryCache.getDietItems(cave)) {
+                int previous=Math.clamp(n*3-6,0,30);
+                int gain=eat(a,item);
+                int points=++n*3;
+                int hearts=Math.clamp(points-6,0,30);
+                require(gain==hearts-previous,"30-step feedback "+n);
+                score(a,n,points,hearts,hearts==30?-1:7+hearts,hearts);
+            }
+            require(n>12 && FoodList.get(a).getProgressInfo().hasReachedMax(),"30 steps not complete");
+            change(a,null);
+            steps(a,0,List.of(5,10,15,20,25));
+            System.out.println("CHECK 30 independent milestones and +60 HP on short diet passed");
+            return;
+        }
+        if(Files.exists(Path.of("example"))) {
+            for(var form:forms) {
+                var list=FoodList.get(a);
+                list.clearFood();
+                change(a,form);
+                int n=0;
+                for(var item:DietEntryCache.getDietItems(form)) {
+                    eat(a,item);
+                    n++;
+                }
+                var profile=DragonFoods.of(list).rule();
+                int points=form==cave?n+6:n;
+                score(a,n,points,profile.thresholds().size(),-1,10);
+            }
+            System.out.println("CHECK example profile reached +10 on all routes");
+            return;
+        }
+        if(Files.exists(Path.of("weighted"))) {
+            extended(s,a,b,cave);
+            return;
+        }
         int mixed=DEFAULTS?2:1;
         if(Files.exists(Path.of("restart"))) {
             change(a,cave);

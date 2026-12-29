@@ -4,11 +4,11 @@ license="MIT"
 
 [[mods]]
 modId="soldragon"
-version="1.1.0"
+version="1.2.0"
 displayName="Spice of Life: Dragon Edition"
 authors="KyuuriDrago"
 logoFile="soldragon.png"
-description="Counts species-specific Dragon Survival foods toward Carrot Edition milestones while you are that dragon."
+description="Count Dragon Survival foods in Carrot Edition with optional per-species milestones, rewards, bonus caps and food weights."
 
 [[mixins]]
 config="soldragon.mixins.json"

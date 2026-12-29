@@ -1,0 +1,11 @@
+{
+  "soldragon.points.label": "%s pt",
+  "soldragon.points.value": "Discovery points: %s",
+  "soldragon.points.progress": "Points to next milestone: %s",
+  "soldragon.points.previous_milestone": "Previous target: %s points",
+  "soldragon.points.next_milestone": "Next target: %s points",
+  "soldragon.points.foods_tasted": "Discovery points earned: %s",
+  "soldragon.points.total_foods": "Available discovery points: %s",
+  "soldragon.points.next": "Discovery points: %s. Next milestone at %s.",
+  "soldragon.points.complete": "Discovery points: %s. All milestones reached."
+}

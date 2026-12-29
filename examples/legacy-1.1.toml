@@ -1,0 +1,7 @@
+# Three-field profiles use Carrot Edition's milestone count and reward.
+# This example assumes five thresholds in solcarrot-server.toml.
+overrides = [
+    "dragonsurvival:cave_dragon | diet | 2, 4, 6, 8, 10",
+    "dragonsurvival:forest_dragon | diet | 5, 10, 15, 20, 25",
+    "dragonsurvival:sea_dragon | diet | 3, 6, 9, 12, 15"
+]

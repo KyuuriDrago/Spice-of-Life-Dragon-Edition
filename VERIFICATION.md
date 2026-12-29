@@ -1,32 +1,36 @@
-# Dragon Edition 1.1.0 verification
+# Dragon Edition 1.2.0 verification
 
 Tested on 29 December 2026 using Minecraft 1.21.1, Java 21, NeoForge 21.1.266, Dragon Survival 2.0.74, GeckoLib 4.9.3 and Carrot Edition 1.16.6.
 
-The SHA-256 digest of the Dragon Edition JAR in the server and client runs was `128b03bdcfb6be30d424507aea7d8edceee75f572a37343f58e3055c3f855cf0`.
+The SHA-256 digest of the Dragon Edition JAR in the server, upgrade and client runs was `d34ce53cb71f988c9f9b9be18e576a37c37bf1d475deb3a3a18851a96c289a18`.
 
 ## Dedicated server
 
-Two synthetic non-operator players used separate embedded connections. The minimal server ran the original mods, GeckoLib, Dragon Edition and a test harness. A disposable pack copy used the pack's server mods, configs, scripts and data with backups disabled. Neither test touched an existing player save.
+Run `verify.py` as described in the README. Two synthetic non-operator players used separate embedded connections on a disposable loopback server. The minimal install contained 41 qualifying human foods and 13 Cave, 23 Forest and 10 Sea diet entries. All seven starts passed.
 
-| Environment | Species | Mode | Diet entries | Thresholds |
-| --- | --- | --- | ---: | --- |
-| Minimal | Cave | diet | 13 | 2, 4, 6, 8, 10 |
-| Minimal | Forest | shared | 23 | 1, 3, 7, 11, 17 |
-| Minimal | Sea | diet | 10 | 1, 2, 4, 6, 9 |
-| Pack | Cave | diet | 15 | 2, 4, 6, 8, 10 |
-| Pack | Forest | diet | 81 | 5, 10, 15, 20, 25 |
-| Pack | Sea | diet | 22 | 3, 6, 9, 12, 15 |
+| Test | Result |
+| --- | --- |
+| Three-field profiles | Tested every diet entry twice, including an event whose stack was emptied by another listener. Verified counts, actual health modifier, next target, completion, normal food history, player isolation, respawn and save round-trip. Coal also passed actual item use. |
+| Restart | Retained ordinary and species-only discoveries across a reconnect. |
+| Defaults | Removing the config restored shared progression and generated empty lists. |
+| Independent profiles | Cave crossed three milestones in one discovery, gained exactly 6 hearts with a clipped final step and gained zero on repeat. Forest counted a shared apple with a custom weight. Sea counted a zero-point discovery plus ordinary and extra weighted foods. Switching back to human restored the original progression. |
+| Weighted restart | Reconstructed two discoveries, 9 points and 6 earned hearts. |
+| Thirty milestones | A test diet with 3 points per discovery and targets 7 through 36 reached +60 HP on its twelfth item. The thirteenth gave no further health. Carrot Edition retained five human milestones. |
+| Example | All three species reached +10 hearts using the included example on the minimal installation. |
 
-For each diet the harness sent two item-use completion events per entry. After each entry it checked the counter, duplicate handling, next threshold, remaining foods, milestones achieved, completion and the actual Carrot Edition health modifier. Each species reached +20 HP. Coal also passed actual item-use completion. Frozen Raw Fish counted even when another event listener emptied the stack.
+Parser checks covered addon IDs, invalid IDs, duplicates, zero and negative values, bad modes, malformed numbers, reward length, capped rewards, wildcard defaults, orphan weights and non-increasing thresholds.
 
-Humans retained 41 qualifying foods in the minimal install and 429 in the pack. Full human history contributed zero to a cave dragon in diet mode. Switching back restored the human count and modifier. Save round-trip, clearing history, player isolation, switching species and respawn passed. The minimal server also passed restart, reconnect and fallback after removing the configuration. The parser tests covered addon IDs, duplicate species, invalid modes, malformed integers and non-increasing thresholds.
+## Upgrade
 
-## Client
+A separate disposable world was created and saved by the actual 1.1.0 JAR with the original test harness. The 1.2.0 JAR reopened the same world with its three-field profiles. Both players retained their food histories. Reopening under extended rules applied weights to the existing discoveries.
 
-A separate offline singleplayer test inspected Carrot Edition's Food Book, graph, config page and tooltip handler. The human list contained 41 items and no coal tooltip. The cave list contained 13 items and no apple tooltip. After coal and charcoal the graph showed the previous milestone at 2 and the next at 4. It completed at 10 and stayed complete through 13. Reverting restored the human list and apple discovery.
+## Food Book and live sync
 
-A separate client joined a whitelisted, loopback-only dedicated server using a dummy profile. For a simulated cave form on the client the server supplied a first threshold of 3 instead of the local value of 2. Editing the server config changed that threshold to 1 without reconnecting. Replacing the list with only two thresholds caused a warning and restored the shared first milestone of 5.
+A separate Minecraft client using a dummy profile joined a whitelisted loopback server. The test-only [client probe](test-client/BookCheck.java) simulated a complete Cave form locally and inspected the Food Book's actual labels, tooltips and item counts. It requires a disposable client directory with a `.test-book` marker, English language and default Carrot client settings. It is separate from the dedicated server suite.
+
+1. Start with the weighted server profile in `verify.py`. The client showed 0/41 human foods and 0/10 bonus hearts. After coal, Cave showed 1/13 foods, 1 point, 20 possible points and 0/6 hearts. After charcoal, it showed 2/13 foods, 9 points and 6/6 hearts. The tooltip for charcoal showed 8 points. Off-diet apple had no point tooltip.
+2. On the probe's `ready` marker, change the server profile to `dragonsurvival:cave_dragon | diet | 3,4,8 | 1,3,2 | 5` and replace the weights with `dragonsurvival:cave_dragon | 3 | minecraft:coal`. Without reconnecting, the client showed 3 points for coal, 1/5 hearts, targets 3 and 4, and rewards of 1 and 3. Returning to human restored the original food and heart counts. The probe wrote `passed`.
 
 ## Scope
 
-These tests verify credit and progress. They do not establish that every item can be obtained or consumed safely in survival. The pack logged unrelated data-loading errors and a lingering worker after saving. GeckoLib logged animation parsing errors in the client. The included verification script reproduces the minimal dedicated server tests. The client and larger pack checks used separate local harnesses.
+These checks establish progression behavior with the pinned mods. They do not prove survival availability, balance, or compatibility with every other mod. No existing player world or live modpack was used for the 1.2.0 runtime tests.

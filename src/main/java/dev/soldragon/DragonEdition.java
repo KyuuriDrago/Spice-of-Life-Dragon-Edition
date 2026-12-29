@@ -31,16 +31,18 @@ public final class DragonEdition {
     }
 
     // NeoForge syncs SERVER config on join. Push changes during play as well.
-    private record RuleSync(List<String> rows) implements CustomPacketPayload {
+    private record RuleSync(List<String> rows, List<String> weights) implements CustomPacketPayload {
         static final Type<RuleSync> ID = new Type<>(ResourceLocation.fromNamespaceAndPath("soldragon", "rules"));
-        static final StreamCodec<ByteBuf, RuleSync> CODEC = ByteBufCodecs.STRING_UTF8
-                .apply(ByteBufCodecs.list()).map(RuleSync::new, RuleSync::rows);
+        private static final StreamCodec<ByteBuf, List<String>> STRINGS = ByteBufCodecs.STRING_UTF8
+                .apply(ByteBufCodecs.list());
+        static final StreamCodec<ByteBuf, RuleSync> CODEC = StreamCodec.composite(
+                STRINGS, RuleSync::rows, STRINGS, RuleSync::weights, RuleSync::new);
         @Override public Type<RuleSync> type() { return ID; }
     }
 
     private void network(RegisterPayloadHandlersEvent event) {
-        event.registrar("1.1").playToClient(RuleSync.ID, RuleSync.CODEC, (packet, context) -> {
-            if (ServerLifecycleHooks.getCurrentServer() == null) SpeciesRules.apply(packet.rows());
+        event.registrar("1.2").playToClient(RuleSync.ID, RuleSync.CODEC, (packet, context) -> {
+            if (ServerLifecycleHooks.getCurrentServer() == null) SpeciesRules.apply(packet.rows(), packet.weights());
             FoodList.get(context.player()).invalidateProgressInfo();
         });
     }
@@ -48,21 +50,21 @@ public final class DragonEdition {
     private void configure(ModConfigEvent event) {
         if (event.getConfig().getSpec() != SpeciesRules.SPEC) return;
         if (event instanceof ModConfigEvent.Unloading) {
-            SpeciesRules.apply(List.of());
+            SpeciesRules.apply(List.of(), List.of());
             return;
         }
-        SpeciesRules.apply(SpeciesRules.configuredRows());
+        var packet = new RuleSync(SpeciesRules.configuredRows(), SpeciesRules.configuredWeights());
         var server = ServerLifecycleHooks.getCurrentServer();
         if (event instanceof ModConfigEvent.Reloading && server != null) {
             server.execute(() -> {
                 if (!SpeciesRules.SPEC.isLoaded() || !server.isRunning()) return;
-                var packet = new RuleSync(SpeciesRules.configuredRows());
+                SpeciesRules.apply(packet.rows(), packet.weights());
                 for (var player : server.getPlayerList().getPlayers()) {
                     player.connection.send(packet);
                     refresh(player);
                 }
             });
-        }
+        } else SpeciesRules.apply(packet.rows(), packet.weights());
     }
 
     private void checkForm(PlayerTickEvent.Post event) {

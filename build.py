@@ -5,7 +5,7 @@ import argparse, os, subprocess, zipfile, uuid, shutil, tomllib
 ROOT = Path(__file__).resolve().parent
 RES = ROOT/'src/main/resources'
 BUILD = ROOT/'build'
-NAME = 'soldragon-1.21.1-1.1.0.jar'
+NAME = 'soldragon-1.21.1-1.2.0.jar'
 
 def dependency(mods, mod_id, version):
     matches = []

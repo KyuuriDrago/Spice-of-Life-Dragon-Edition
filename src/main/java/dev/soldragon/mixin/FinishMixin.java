@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = LivingEntityUseItemEvent.Finish.class, remap = false)
 public abstract class FinishMixin implements OriginalFood {
     @Unique private Item soldragon$item;
+    @Unique private int soldragon$hearts = -1;
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void soldragon$capture(LivingEntity entity, ItemStack stack, int duration,
@@ -22,4 +23,6 @@ public abstract class FinishMixin implements OriginalFood {
     }
 
     @Override public Item soldragon$original() { return soldragon$item; }
+    @Override public void soldragon$gain(int hearts) { soldragon$hearts = hearts; }
+    @Override public int soldragon$gain() { return soldragon$hearts; }
 }

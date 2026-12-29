@@ -1,9 +1,17 @@
-# Copy to config/soldragon-server.toml. Adjust the registry IDs and counts for your pack.
-# Each row contains species ID | counting mode | thresholds (one per Carrot Edition milestone).
-# diet = current diet only. shared = all ordinary foods plus the species' extra foods.
-# Unlisted species and humans use Carrot Edition's normal settings.
+# Optional Dragon Edition 1.2.0 example. Each route can earn +10 food hearts.
+# Copy into config/soldragon-server.toml and adjust the targets for your pack.
+# species | diet or shared | cumulative targets | hearts per step | optional cap
+# Cave uses points. Its last payout is clipped from four to three hearts.
+# Forest counts unique foods. Sea has four milestones with different rewards.
 overrides = [
-    "dragonsurvival:cave_dragon | diet | 2, 4, 6, 8, 10",
-    "dragonsurvival:forest_dragon | diet | 5, 10, 15, 20, 25",
-    "dragonsurvival:sea_dragon | diet | 3, 6, 9, 12, 15"
+    "dragonsurvival:cave_dragon | diet | 2, 4, 7, 10, 14 | 1, 1, 2, 3, 4 | 10",
+    "dragonsurvival:forest_dragon | diet | 3, 6, 9, 13, 18 | 2",
+    "dragonsurvival:sea_dragon | diet | 2, 4, 6, 9 | 1, 2, 3, 4"
+]
+
+# species | points per discovery | item IDs
+# An item without a matching rule is worth one point. Use * to set another default.
+weights = [
+    "dragonsurvival:cave_dragon | 2 | dragonsurvival:charged_coal, dragonsurvival:double_quartz",
+    "dragonsurvival:cave_dragon | 3 | dragonsurvival:charged_soup, dragonsurvival:cave_dragon_treat"
 ]
